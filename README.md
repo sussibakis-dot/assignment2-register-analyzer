@@ -9,7 +9,7 @@ This NASM x86-64 program shows how register width changes a value, how five arra
 3. For inspection, click the gutter beside the lines below and start debugging. Open the register and memory views. Continue to each stop. A breakpoint pauses **before** its line executes.
 4. Read RAX in hexadecimal and check EFLAGS after each arithmetic instruction. At line 76, inspect the five qwords starting at `direct` and the four bytes starting at `and_result`.
 
-The screenshots below show the SASM register and flag values. The separate [execution trace](docs/trace.txt) shows the same instructions running in Unicorn, including the final memory values. Addresses and unrelated flag bits can differ between runs.
+The screenshots below show the SASM register and flag values. The memory values can be checked at line 76, after the last store.
 
 | Stop at line | What to inspect |
 |---|---|
@@ -53,7 +53,7 @@ All entries are hexadecimal. Byte and word writes preserve higher bits. In 64-bi
 | SS | Stack segment for stack operations. |
 | ES | Extra data segment traditionally used for string destinations. |
 
-In 64-bit mode DS, SS and ES use a zero base. The program leaves segment registers alone. In the trace RIP advances from 0x10002D to 0x10002F for the two-byte AL write. RSP stays at 0x10EA58 until POP restores 0x10EA60.
+In 64-bit mode DS, SS and ES use a zero base. The program leaves segment registers alone. For example, the instruction `mov al, 0x55` advances RIP by two bytes. RSP stays unchanged during that instruction.
 
 ### RAX after each write
 
@@ -78,7 +78,7 @@ The array contains 10, 20, 30, 40 and 50. LEA puts the address of the first elem
 | Base and scaled index | `[rbx + rcx*8]` | 16 | third = 30 |
 | Index plus displacement | `[rbx + rcx*8 + 16]` | 32 | fifth = 50 |
 
-For example, the trace gives RBX = 0x100100. Adding 2 × 8 + 16 bytes reaches 0x100120, where the fifth value is 50.
+For example, suppose RBX holds 0x100100. Adding 2 × 8 + 16 bytes reaches 0x100120, where the fifth value is 50.
 
 ### Array values in RAX
 
@@ -139,7 +139,7 @@ The last two hexadecimal digits show AL. The FF in AH remains from the 16-bit su
 
 ## Reflection
 
-The easiest mistake in this experiment was reading the whole register after a byte operation. After adding one to 127, the trace shows 0xFF80 in AX. The FF came from the previous subtraction. Looking at AL alone explains why the result is 0x80 and why bit 7 determines the sign.
+The easiest mistake in this experiment was reading the whole register after a byte operation. After adding one to 127, AX holds 0xFF80. The FF came from the previous subtraction. Looking at AL alone explains why the result is 0x80 and why bit 7 determines the sign.
 
 The array example made the difference between an index and a byte offset clear. The fifth value is four positions away but 32 bytes from the start. Flags let a program branch on zero or detect overflow without saving another result. The same bit operations can check permissions with AND, enable options with OR, toggle switches with XOR and invert a mask with NOT.
 

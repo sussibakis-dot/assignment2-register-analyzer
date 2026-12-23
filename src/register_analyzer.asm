@@ -5,8 +5,16 @@ section .data
     value_a   dq 100
     value_b   dq 250
     value_c   dq 500
+    numbers   dq 10, 20, 30, 40, 50
     byte_data db 0x3A
     word_data dw 0x1234
+
+section .bss
+    direct   resq 1
+    indirect resq 1
+    second   resq 1
+    third    resq 1
+    fifth    resq 1
 
 section .text
 main:
@@ -21,6 +29,23 @@ main:
     mov al, 0x55             ; Replace one byte
     mov ax, 0x1122           ; Replace two bytes
     mov eax, 0xAABBCCDD      ; Clear the upper 32 bits
+
+    mov rax, rbx
+    mov rcx, 100
+    mov rdx, 0x1234
+
+    mov rax, [numbers]       ; Direct label
+    mov [direct], rax
+    lea rbx, [numbers]       ; Base address
+    mov rax, [rbx]
+    mov [indirect], rax
+    mov rcx, 2
+    mov rax, [rbx + 8]       ; Element 1
+    mov [second], rax
+    mov rax, [rbx + rcx*8]   ; Element 2
+    mov [third], rax
+    mov rax, [rbx + rcx*8 + 16] ; Element 4
+    mov [fifth], rax
 
     pop rbx
     xor eax, eax             ; Return success

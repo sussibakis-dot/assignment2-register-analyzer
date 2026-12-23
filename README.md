@@ -7,9 +7,9 @@ This NASM x86-64 program shows how register width changes a value, how five arra
 1. In SASM settings select NASM and x64, with the standard Windows 64-bit assembler and linker settings.
 2. Open [src/register_analyzer.asm](src/register_analyzer.asm). Choose Build, then Run. The program returns 0.
 3. For inspection, click the gutter beside the lines below and start debugging. Open the register and memory views. Continue to each stop. A breakpoint pauses **before** its line executes.
-4. Save captures in [docs/screenshots](docs/screenshots). Include the current source line and the relevant registers or memory in each image.
+4. Read RAX in hexadecimal and check EFLAGS after each arithmetic instruction. At line 76, inspect the five qwords starting at `direct` and the four bytes starting at `and_result`.
 
-NASM assembled the Win64 object. The [execution trace](docs/trace.txt) records a separate run of the same source assembled as a 64-bit flat binary and executed in Unicorn. Addresses and unrelated flag bits may differ in SASM. SASM screenshots and verification are pending.
+The screenshots below show the SASM register and flag values. The separate [execution trace](docs/trace.txt) shows the same instructions running in Unicorn, including the final memory values. Addresses and unrelated flag bits can differ between runs.
 
 | Stop at line | What to inspect |
 |---|---|
@@ -55,6 +55,15 @@ All entries are hexadecimal. Byte and word writes preserve higher bits. In 64-bi
 
 In 64-bit mode DS, SS and ES use a zero base. The program leaves segment registers alone. In the trace RIP advances from 0x10002D to 0x10002F for the two-byte AL write. RSP stays at 0x10EA58 until POP restores 0x10EA60.
 
+### RAX after each write
+
+| Experiment | SASM capture |
+|---|---|
+| Initial value | ![Initial value](docs/screenshots/rax.png) |
+| After writing AL | ![After writing AL](docs/screenshots/al.png) |
+| After writing AX | ![After writing AX](docs/screenshots/ax.png) |
+| After writing EAX | ![After writing EAX](docs/screenshots/eax.png) |
+
 ## Addressing modes
 
 NASM puts the destination first. In `mov rax, rbx`, RBX supplies its current value, 250, to RAX. In `mov rcx, 100` and `mov rdx, 0x1234`, the sources are constants encoded in the instructions. RCX and RDX receive those constants.
@@ -71,6 +80,16 @@ The array contains 10, 20, 30, 40 and 50. LEA puts the address of the first elem
 
 For example, the trace gives RBX = 0x100100. Adding 2 × 8 + 16 bytes reaches 0x100120, where the fifth value is 50.
 
+### Array values in RAX
+
+| Experiment | SASM capture |
+|---|---|
+| Label, 10 | ![Label, 10](docs/screenshots/direct.png) |
+| Register indirect, 10 | ![Register indirect, 10](docs/screenshots/indirect.png) |
+| Second element, 20 | ![Second element, 20](docs/screenshots/second.png) |
+| Third element, 30 | ![Third element, 30](docs/screenshots/third.png) |
+| Fifth element, 50 | ![Fifth element, 50](docs/screenshots/fifth.png) |
+
 ## Processor flags
 
 | Operation | Result | ZF | CF | SF | OF |
@@ -86,6 +105,14 @@ For example, the trace gives RBX = 0x100100. Adding 2 × 8 + 16 bytes reaches 0x
 
 MOV preserves these flags. The final XOR changes them, so inspecting only the end would miss the arithmetic results.
 
+### EFLAGS after arithmetic
+
+| Experiment | SASM capture |
+|---|---|
+| 25 - 25, 0x246 | ![25 - 25, 0x246](docs/screenshots/zf.png) |
+| 3 - 5, 0x293 | ![3 - 5, 0x293](docs/screenshots/cf_sf.png) |
+| 127 + 1, 0xA92 | ![127 + 1, 0xA92](docs/screenshots/of.png) |
+
 ## Bitwise operations
 
 Bits are numbered from 0 at the right. Each instruction works on AL, so only eight bits participate.
@@ -98,6 +125,17 @@ Bits are numbered from 0 at the right. Each instruction works on AL, so only eig
 | NOT | 0x3C · 00111100 | — | 0xC3 · 11000011 | 0, 1, 6, 7 |
 
 AND keeps shared ones. OR keeps a one from either input. XOR marks positions where the inputs differ. NOT flips every bit of A. The x86 definition of NOT leaves flags unchanged, so earlier conditions survive the inversion. AND, OR and XOR clear CF and OF and update ZF and SF from the result.
+
+### Bitwise results in the low byte
+
+| Experiment | SASM capture |
+|---|---|
+| AND, AL = 0x0C | ![AND, AL = 0x0C](docs/screenshots/and.png) |
+| OR, AL = 0x3F | ![OR, AL = 0x3F](docs/screenshots/or.png) |
+| XOR, AL = 0x33 | ![XOR, AL = 0x33](docs/screenshots/xor.png) |
+| NOT, AL = 0xC3 | ![NOT, AL = 0xC3](docs/screenshots/not.png) |
+
+The last two hexadecimal digits show AL. The FF in AH remains from the 16-bit subtraction. The four stored bytes are `0C 3F 33 C3`.
 
 ## Reflection
 

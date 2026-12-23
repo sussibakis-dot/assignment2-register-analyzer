@@ -47,6 +47,13 @@ main:
     mov rax, [rbx + rcx*8 + 16] ; Element 4
     mov [fifth], rax
 
+    mov rax, 25
+    sub rax, 25              ; Zero
+    mov ax, 3
+    sub ax, 5                ; Borrow and sign
+    mov al, 127
+    add al, 1                ; Signed overflow
+
     pop rbx
     xor eax, eax             ; Return success
     ret
